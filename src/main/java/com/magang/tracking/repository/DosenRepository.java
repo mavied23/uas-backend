@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface DosenRepository extends JpaRepository<Dosen, Long>{
   Optional<Dosen> findByUser(User user);
   Optional<Dosen> findByNidn(String nidn);
+  boolean existsByNidn(String nidn);
 }

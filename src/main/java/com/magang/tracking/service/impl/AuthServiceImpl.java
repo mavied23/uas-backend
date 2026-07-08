@@ -5,6 +5,7 @@ import com.magang.tracking.dto.response.ApiResponse;
 import com.magang.tracking.dto.response.JwtResponse;
 // UserRepository dihapus karena tidak digunakan di method login/logout
 import com.magang.tracking.security.jwt.JwtUtils;
+import com.magang.tracking.security.jwt.TokenBlacklistService;
 import com.magang.tracking.security.services.UserDetailsImpl;
 import com.magang.tracking.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
+    private final TokenBlacklistService tokenBlacklistService;
 
     @Override
     public ApiResponse<JwtResponse> login(LoginRequest request) {
@@ -46,7 +48,10 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public ApiResponse<?> logout() {
+    public ApiResponse<?> logout(String token) {
+        if (token != null && jwtUtils.validateJwtToken(token)) {
+            tokenBlacklistService.blacklist(token, jwtUtils.getExpirationFromJwtToken(token));
+        }
         SecurityContextHolder.clearContext();
         return new ApiResponse<>(true, "Logout Berhasil");
     }

@@ -43,6 +43,7 @@ public class LogbookServiceImpl implements LogbookService {
         //2. Simpan file dokumentasi kalau ada
         String pathDokumentasi = null;
         if (dokumentasi != null && !dokumentasi.isEmpty()){
+            com.magang.tracking.util.FileValidationUtil.validateImage(dokumentasi);
             pathDokumentasi = simpanFile(dokumentasi);
         } 
 
@@ -104,7 +105,7 @@ public class LogbookServiceImpl implements LogbookService {
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
-            String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename().replace(" ", "_");
+            String fileName = com.magang.tracking.util.FileValidationUtil.buildSafeFileName(file);
             Path filePath = uploadPath.resolve(fileName);
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
             return fileName;

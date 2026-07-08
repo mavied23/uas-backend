@@ -35,17 +35,11 @@ public class LaporanServiceImpl implements LaporanService {
 
     @Override
     public ApiResponse<?> uploadLaporan(MultipartFile fileLaporan) {
-        // 1. Validasi file
+        // 1. Validasi file (tipe, ukuran, sanitasi nama)
         if (fileLaporan == null || fileLaporan.isEmpty()) {
             return new ApiResponse<>(false, "File tidak boleh kosong.", null);
         }
-        if (fileLaporan.getSize() > MAX_SIZE) {
-            return new ApiResponse<>(false, "Ukuran file maksimal 5 MB.", null);
-        }
-        String originalName = fileLaporan.getOriginalFilename();
-        if (originalName == null || !originalName.toLowerCase().endsWith(".pdf")) {
-            return new ApiResponse<>(false, "Format file harus PDF.", null);
-        }
+        com.magang.tracking.util.FileValidationUtil.validateDocument(fileLaporan);
 
         // 2. Ambil mahasiswa yang sedang login
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -55,7 +49,7 @@ public class LaporanServiceImpl implements LaporanService {
                 .orElseThrow(() -> new ResourceNotFoundException("Profil mahasiswa belum dilengkapi"));
 
         // 3. Simpan file ke local storage
-        String namaFile = System.currentTimeMillis() + "_" + originalName.replace(" ", "_");
+        String namaFile = com.magang.tracking.util.FileValidationUtil.buildSafeFileName(fileLaporan);
         try {
             Path uploadPath = Paths.get(UPLOAD_DIR);
             if (!Files.exists(uploadPath)) {

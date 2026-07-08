@@ -24,16 +24,19 @@ public class AuthTokenFilter extends OncePerRequestFilter {
 
     private final JwtUtils jwtUtils;
     private final UserDetailsServiceImpl userDetailsService;
+    private final TokenBlacklistService tokenBlacklistService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         try {
             String jwt = parseJwt(request);
-            
+
             // LOGGING UNTUK DEBUGGING
             if (jwt == null) {
                 log.debug("AuthTokenFilter: JWT tidak ditemukan di Header");
+            } else if (tokenBlacklistService.isBlacklisted(jwt)) {
+                log.warn("AuthTokenFilter: Token sudah di-logout (blacklisted)!");
             } else if (jwtUtils.validateJwtToken(jwt)) {
                 String username = jwtUtils.getUserNameFromJwtToken(jwt);
                 log.debug("AuthTokenFilter: Token Valid, Username: {}", username);

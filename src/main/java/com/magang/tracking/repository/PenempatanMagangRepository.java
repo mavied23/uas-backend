@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface PenempatanMagangRepository extends JpaRepository<PenempatanMagang, Long> {
     Optional<PenempatanMagang> findByMahasiswaId(Long mahasiswaId);
     List<PenempatanMagang> findByDosenId(Long dosenId);
+    boolean existsByMahasiswaIdAndStatus(Long mahasiswaId, String status);
 }

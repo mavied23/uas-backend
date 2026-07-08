@@ -15,6 +15,7 @@ import com.magang.tracking.dto.request.MonitoringRequest;
 import com.magang.tracking.dto.request.PenilaianRequest;
 import com.magang.tracking.dto.request.VerifikasiRequest;
 import com.magang.tracking.service.LogbookService;
+import com.magang.tracking.service.MagangService;
 import com.magang.tracking.service.MonitoringService;
 import com.magang.tracking.service.PenilaianService;
 
@@ -30,6 +31,14 @@ public class DosenController {
     private final LogbookService logbookService;
     private final MonitoringService monitoringService;
     private final PenilaianService penilaianService;
+    private final MagangService magangService;
+
+    // ==================== MAHASISWA BIMBINGAN ====================
+
+    @GetMapping("/mahasiswa-bimbingan")
+    public ResponseEntity<?> getMahasiswaBimbingan() {
+        return ResponseEntity.ok(magangService.getMahasiswaBimbingan());
+    }
 
     // ==================== LOGBOOK ====================
 

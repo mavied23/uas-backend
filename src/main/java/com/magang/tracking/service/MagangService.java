@@ -15,4 +15,5 @@ public interface MagangService {
     ApiResponse<?> setPenempatanMagang(PenempatanRequest request);
     ApiResponse<?> getDetailPengajuan(Long id);
     ApiResponse<?> bulkApprove(List<Long> ids);
+    ApiResponse<?> getMahasiswaBimbingan();
 }

@@ -107,6 +107,14 @@ public class MagangServiceImpl implements MagangService {
             }
         }
 
+        if (request.getTanggalMulai() != null && request.getTanggalSelesai() != null
+                && !request.getTanggalMulai().isBefore(request.getTanggalSelesai())) {
+            throw new com.magang.tracking.exception.BadRequestException(
+                "Tanggal mulai harus lebih awal dari tanggal selesai."
+            );
+        }
+
+        com.magang.tracking.util.FileValidationUtil.validateDocument(dokumen);
         String pathDokumen = simpanFile(dokumen);
 
         PengajuanMagang pengajuanBaru = new PengajuanMagang();
@@ -230,6 +238,16 @@ public class MagangServiceImpl implements MagangService {
             return new ApiResponse<>(false, "Gagal: Mahasiswa ini belum memiliki pengajuan magang yang disetujui (DITERIMA).", null);
         }
 
+        // Cegah duplikat: mahasiswa yang sama tidak boleh punya lebih dari 1 penempatan berstatus AKTIF
+        if (penempatanMagangRepository.existsByMahasiswaIdAndStatus(mahasiswa.getId(), "AKTIF")) {
+            return new ApiResponse<>(false, "Gagal: Mahasiswa ini sudah memiliki penempatan magang yang masih aktif.", null);
+        }
+
+        if (request.getTanggalMulai() != null && request.getTanggalSelesai() != null
+                && !request.getTanggalMulai().isBefore(request.getTanggalSelesai())) {
+            return new ApiResponse<>(false, "Tanggal mulai harus lebih awal dari tanggal selesai.", null);
+        }
+
         PenempatanMagang penempatan = new PenempatanMagang();
         penempatan.setMahasiswa(mahasiswa);
         penempatan.setDosen(dosen);
@@ -239,6 +257,34 @@ public class MagangServiceImpl implements MagangService {
         penempatanMagangRepository.save(penempatan);
 
         return new ApiResponse<>(true, "Penempatan magang dan penetapan Dosen Pembimbing berhasil disimpan.", null);
+    }
+
+    // --- FITUR DOSEN: DAFTAR MAHASISWA BIMBINGAN ---
+    @Override
+    public ApiResponse<?> getMahasiswaBimbingan() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User tidak ditemukan"));
+
+        Dosen dosen = dosenRepository.findByUser(user)
+                .orElseThrow(() -> new RuntimeException("Profil dosen belum dilengkapi!"));
+
+        List<PenempatanMagang> listPenempatan = penempatanMagangRepository.findByDosenId(dosen.getId());
+
+        List<com.magang.tracking.dto.response.MahasiswaBimbinganResponse> result = listPenempatan.stream()
+                .map(p -> com.magang.tracking.dto.response.MahasiswaBimbinganResponse.builder()
+                        .mahasiswaId(p.getMahasiswa().getId())
+                        .nim(p.getMahasiswa().getNim())
+                        .nama(p.getMahasiswa().getNama())
+                        .prodi(p.getMahasiswa().getProdi())
+                        .email(p.getMahasiswa().getEmail())
+                        .statusPenempatan(p.getStatus())
+                        .tanggalMulai(p.getTanggalMulai())
+                        .tanggalSelesai(p.getTanggalSelesai())
+                        .build())
+                .toList();
+
+        return new ApiResponse<>(true, "Daftar mahasiswa bimbingan berhasil diambil.", result);
     }
 
     // --- METHOD BANTUAN UNTUK UPLOAD FILE ---
@@ -253,7 +299,7 @@ public class MagangServiceImpl implements MagangService {
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
-            String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename().replace(" ", "_");
+            String fileName = com.magang.tracking.util.FileValidationUtil.buildSafeFileName(file);
             Path filePath = uploadPath.resolve(fileName);
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
             return fileName;

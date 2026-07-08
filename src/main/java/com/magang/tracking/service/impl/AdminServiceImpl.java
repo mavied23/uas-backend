@@ -32,6 +32,8 @@ public class AdminServiceImpl implements AdminService {
     private final PengajuanMagangRepository pengajuanMagangRepository;
     private final LogbookRepository logbookRepository;
     private final PenilaianRepository penilaianRepository;
+    private final com.magang.tracking.repository.UserRepository userRepository;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     @Override
     public ApiResponse<?> getAllMahasiswa() {
@@ -75,11 +77,70 @@ public class AdminServiceImpl implements AdminService {
         stats.put("totalMahasiswa", mahasiswaRepository.count());
         stats.put("totalDosen", dosenRepository.count());
 
-        stats.put("pengajuanMenunggu", pengajuanMagangRepository.countByStatus("MENUNGGU_VERIFIKASI"));
-        stats.put("pengajuanDiterima", pengajuanMagangRepository.countByStatus("DITERIMA"));
-        stats.put("pengajuanRevisi",   pengajuanMagangRepository.countByStatus("REVISI"));
-        stats.put("pengajuanDitolak",  pengajuanMagangRepository.countByStatus("DITOLAK"));
+        // Sebelumnya 4 query terpisah (countByStatus x4), sekarang 1 query GROUP BY
+        Map<String, Long> countByStatus = new HashMap<>();
+        for (Object[] row : pengajuanMagangRepository.countGroupByStatus()) {
+            countByStatus.put((String) row[0], (Long) row[1]);
+        }
+
+        stats.put("pengajuanMenunggu", countByStatus.getOrDefault("MENUNGGU_VERIFIKASI", 0L));
+        stats.put("pengajuanDiterima", countByStatus.getOrDefault("DITERIMA", 0L));
+        stats.put("pengajuanRevisi", countByStatus.getOrDefault("REVISI", 0L));
+        stats.put("pengajuanDitolak", countByStatus.getOrDefault("DITOLAK", 0L));
 
         return new ApiResponse<>(true, "Statistik dashboard berhasil diambil.", stats);
+    }
+
+    @Override
+    public ApiResponse<?> createMahasiswa(com.magang.tracking.dto.request.CreateMahasiswaRequest request) {
+        if (userRepository.existsByUsername(request.getUsername())) {
+            return new ApiResponse<>(false, "Username sudah digunakan.", null);
+        }
+        if (mahasiswaRepository.existsByNim(request.getNim())) {
+            return new ApiResponse<>(false, "NIM sudah terdaftar.", null);
+        }
+
+        com.magang.tracking.entity.User user = new com.magang.tracking.entity.User();
+        user.setUsername(request.getUsername());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole("ROLE_MAHASISWA");
+        user.setStatus("ACTIVE");
+        user = userRepository.save(user);
+
+        Mahasiswa mahasiswa = new Mahasiswa();
+        mahasiswa.setNim(request.getNim());
+        mahasiswa.setNama(request.getNama());
+        mahasiswa.setProdi(request.getProdi());
+        mahasiswa.setEmail(request.getEmail());
+        mahasiswa.setUser(user);
+        mahasiswaRepository.save(mahasiswa);
+
+        return new ApiResponse<>(true, "Mahasiswa baru berhasil ditambahkan.", mahasiswa);
+    }
+
+    @Override
+    public ApiResponse<?> createDosen(com.magang.tracking.dto.request.CreateDosenRequest request) {
+        if (userRepository.existsByUsername(request.getUsername())) {
+            return new ApiResponse<>(false, "Username sudah digunakan.", null);
+        }
+        if (dosenRepository.existsByNidn(request.getNidn())) {
+            return new ApiResponse<>(false, "NIDN sudah terdaftar.", null);
+        }
+
+        com.magang.tracking.entity.User user = new com.magang.tracking.entity.User();
+        user.setUsername(request.getUsername());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole("ROLE_DOSEN");
+        user.setStatus("ACTIVE");
+        user = userRepository.save(user);
+
+        Dosen dosen = new Dosen();
+        dosen.setNidn(request.getNidn());
+        dosen.setNama(request.getNama());
+        dosen.setEmail(request.getEmail());
+        dosen.setUser(user);
+        dosenRepository.save(dosen);
+
+        return new ApiResponse<>(true, "Dosen baru berhasil ditambahkan.", dosen);
     }
 }

@@ -6,5 +6,5 @@ import com.magang.tracking.dto.response.JwtResponse;
 
 public interface AuthService {
     ApiResponse<JwtResponse> login(LoginRequest request);
-    ApiResponse<?> logout();
+    ApiResponse<?> logout(String token);
 }

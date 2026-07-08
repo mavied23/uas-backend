@@ -76,11 +76,23 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getDetailMahasiswa(id));
     }
 
+    @PostMapping("/mahasiswa")
+    public ResponseEntity<?> createMahasiswa(
+            @RequestBody com.magang.tracking.dto.request.CreateMahasiswaRequest request) {
+        return ResponseEntity.ok(adminService.createMahasiswa(request));
+    }
+
     // ==================== DOSEN ====================
 
     @GetMapping("/dosen")
     public ResponseEntity<?> getAllDosen() {
         return ResponseEntity.ok(adminService.getAllDosen());
+    }
+
+    @PostMapping("/dosen")
+    public ResponseEntity<?> createDosen(
+            @RequestBody com.magang.tracking.dto.request.CreateDosenRequest request) {
+        return ResponseEntity.ok(adminService.createDosen(request));
     }
 
     // ==================== DASHBOARD ====================
